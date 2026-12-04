@@ -78,6 +78,7 @@ class Bot:
         self.entry_step = {a: -10**9 for a in ASSETS}
         self.cool_until = {a: -1 for a in ASSETS}
         self.tranche = {a: 0 for a in ASSETS}
+        self.exit_peak = {a: 0 for a in ASSETS}
         self.armed_until = {a: -1 for a in ASSETS}
         self.exit_votes = {a: 0 for a in ASSETS}
         self.t0 = None
@@ -118,6 +119,8 @@ class Bot:
             self.qty[asset] -= amount
             if self.qty[asset] <= 0:
                 self.qty[asset] = 0
+                # remember the peak close of the closed position: re-entry must break above it
+                self.exit_peak[asset] = self.pos_peak[asset] or self.latest_close.get(asset, 0)
                 self.pos_peak[asset] = 0
                 self.entry_px[asset] = 0
                 self.tranche[asset] = 0
@@ -262,8 +265,11 @@ class Bot:
                 self.exit_votes[asset] = 0
             if self.tranche[asset] == 1 and not no_buy:
                 confirmed = self._breakout(asset, DON_SLOW) or self._strength(asset) > STRENGTH_REF
+                # or a pullback to the fast EMA while the trend is intact: add into weakness
+                dip_add = (held >= 6 and self.ema_f[asset] and c <= self.ema_f[asset] * 1.002
+                           and c > self.ema_s[asset] and self._strength(asset) > 0)
                 target = self._target(asset)
-                if confirmed and target - w_cur >= 0.20:
+                if (confirmed or dip_add) and target - w_cur >= 0.20:
                     self.tranche[asset] = 2
                     pct = max(20, min(100, int(round((target - w_cur) * 100))))
                     return self._order(asset, "buy", pct, E, t)
@@ -272,6 +278,10 @@ class Bot:
         if breaker or no_buy or not hist_ok or k < self.cool_until[asset]:
             return HOLD
         if not (self.ema_s[asset] and c > self.ema_s[asset]):
+            return HOLD
+        # after an exit, only re-enter above the closed position's peak close: no buying back
+        # into the same range that just stopped the bot out
+        if self.exit_peak[asset] and c < self.exit_peak[asset]:
             return HOLD
         fast_bo = self._breakout(asset, DON_FAST)
         slow_bo = self._breakout(asset, DON_SLOW)

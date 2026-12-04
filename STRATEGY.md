@@ -20,8 +20,11 @@ step by step.
   arms the asset for 12 steps; the bot then enters on a pullback to the 16-step EMA, or
   immediately on a 96-step breakout. Buying the pullback instead of the breakout close avoids
   paying up at range highs, where breakouts most often fail.
-- First tranche is 40% of the target weight. The rest is added only on slow confirmation: a
-  96-step breakout, or trend strength (close / EMA96 − 1) above 1.2%.
+- First tranche is 40% of the target weight. The rest is added on slow confirmation — a
+  96-step breakout, or trend strength (close / EMA96 − 1) above 1.2% — or on a pullback to
+  the 16-step EMA while the trend is intact, adding into weakness rather than chasing.
+- After a position is closed, the asset can only be re-entered above the closed position's
+  peak close: the bot never buys back into the same range that just stopped it out.
 - Target weight per asset is 0.60 scaled by volatility (reference 0.30% per step, clamped
   0.45–1.4×) and by trend strength (0.4–1.3×), with total alt exposure capped at 100% of
   holdings. Orders are whole percents of total holdings, at least 20%, and buys never exceed
