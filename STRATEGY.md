@@ -58,3 +58,21 @@ normal exit rules then manage that position.
 
 Ledger math is integer-only. Signal floats (EMA ratios, volatility) are rounded to a 1e-9
 grid before any comparison, so repeated runs on the same candles produce identical decisions.
+
+## v2 parameter changes
+
+v2 keeps the v1 structure and re-tunes parameters from a robustness-weighted search
+(practice score plus bootstrap / down / high-vol / chop / rotation medians, holdout-checked):
+
+- Universe narrowed to ETH and SOL (RAY dropped); at most the top 2 ranked assets are bought.
+- Sizing: base weight 0.50, volatility scale squared (`(vol_ref/vol)^2`, clamped 0.6–1.4×)
+  and strength scale 0.6–1.4× with slope 0.8 against a 0.8% reference, so position size
+  responds more strongly to both volatility and trend strength.
+- Exits: fade band widened to 0.4% below the 96-step EMA and confirmation raised to 3
+  consecutive steps; hard stop tightened to 5%. The 2.5% trailing stop is armed only once
+  the position peak is more than 1.5% above entry, so early noise does not trigger it.
+- Entries: pullback band widened to 0.35% above the fast EMA, tranche-2 gap lowered to
+  15 points, and re-entry is allowed from 99% of the prior exit peak.
+- Drawdown breaker: margin widened to 1.6%, and in the last 16 steps the breaker no longer
+  liquidates — the drawdown is already sunk into the score, so selling then only pays fees.
+  No new buys in the last 6 steps.
